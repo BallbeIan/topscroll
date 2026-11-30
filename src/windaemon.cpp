@@ -16,6 +16,7 @@
 #include <atomic>
 #include <functional>
 #include <future>
+#include <iterator>
 #include <map>
 #include <mutex>
 #include <thread>
@@ -184,30 +185,46 @@ public:
 
 // Wheel events through SendInput. WHEEL_DELTA is 120 per notch, the same unit
 // as REL_WHEEL_HI_RES, and positive means up on both, so values pass straight
-// through. REL_WHEEL (whole notches) would count twice and is ignored. One
-// syn() is at most one SendInput.
+// through. REL_WHEEL (whole notches) would count twice and is ignored.
+// BTN_RIGHT (the double-tap right-click) becomes a right button press or
+// release. One syn() is at most one SendInput.
 class WheelSink : public EventSink {
 public:
     void write(int type, int code, int value) override
     {
         if (type == EV_REL && code == REL_WHEEL_HI_RES)
             m_pending += value;
+        else if (type == EV_KEY && code == BTN_RIGHT)
+            m_buttons.push_back(value ? MOUSEEVENTF_RIGHTDOWN : MOUSEEVENTF_RIGHTUP);
     }
     void syn() override
     {
-        if (!m_pending)
-            return;
-        INPUT in{};
-        in.type = INPUT_MOUSE;
-        in.mi.dwFlags = MOUSEEVENTF_WHEEL;
-        in.mi.mouseData = DWORD(m_pending);
-        in.mi.dwExtraInfo = kWheelTag;
-        SendInput(1, &in, sizeof in);
-        m_pending = 0;
+        INPUT in[4] = {};
+        UINT n = 0;
+        if (m_pending) {
+            in[n].type = INPUT_MOUSE;
+            in[n].mi.dwFlags = MOUSEEVENTF_WHEEL;
+            in[n].mi.mouseData = DWORD(m_pending);
+            in[n].mi.dwExtraInfo = kWheelTag;
+            ++n;
+            m_pending = 0;
+        }
+        for (DWORD flags : m_buttons) {
+            if (n == std::size(in))
+                break;
+            in[n].type = INPUT_MOUSE;
+            in[n].mi.dwFlags = flags;
+            in[n].mi.dwExtraInfo = kWheelTag;
+            ++n;
+        }
+        m_buttons.clear();
+        if (n)
+            SendInput(n, in, sizeof(INPUT));
     }
 
 private:
     int m_pending = 0;
+    std::vector<DWORD> m_buttons;
 };
 
 // Windows 11 quietly puts window-less background processes into "efficiency
@@ -233,7 +250,7 @@ ScrollOptions optionsOf(const Config &c)
     return {c.stripMm, c.mmPerNotch, c.invert, c.cruise,
             c.deadMm, c.cruiseStart, c.cruiseMax,
             c.inertia, c.glideSeconds,
-            c.smooth, c.smoothSeconds, c.touchpadStyle};
+            c.smooth, c.smoothSeconds, c.touchpadStyle, c.doubleTapRightClick};
 }
 
 }

@@ -120,6 +120,28 @@ class TopscrollTests : public QObject {
             s->tick(seconds);
     }
 
+    // A quick touch in the strip that stays put: down, `held` seconds, up.
+    void tap(int id, int x = 300, double held = 0.05)
+    {
+        down(0, id, x, 50);
+        for (int t = 0; t < int(held * 100); ++t)
+            s->tick(0.01);
+        up(0);
+    }
+    void makeRightClicker()
+    {
+        ScrollOptions o;
+        o.doubleTapRightClick = true;
+        makeScroller(o);
+    }
+    int rightClicks() const
+    {
+        int n = 0;
+        for (const auto &e : wheel.events)
+            n += e.type == EV_KEY && e.code == BTN_RIGHT && e.value == 1;
+        return n;
+    }
+
 private slots:
     void init() { makeScroller(); }
 
@@ -499,6 +521,78 @@ private slots:
         QVERIFY(s->hasCaptured());
     }
 
+    void doubleTapRightClicks()
+    {
+        makeRightClicker();
+        tap(1);
+        settle(0.1);
+        tap(2, 340);   // the second tap needn't land on the first
+        QCOMPARE(rightClicks(), 1);
+        // Pressed then released, and nothing else: no scrolling, no glide.
+        const std::vector<Event> want{{EV_KEY, BTN_RIGHT, 1}, {EV_SYN, SYN_REPORT, 0},
+                                      {EV_KEY, BTN_RIGHT, 0}, {EV_SYN, SYN_REPORT, 0}};
+        QCOMPARE(wheel.events, want);
+        settle(1);
+        QCOMPARE(wheel.events, want);
+        QVERIFY(!s->needsTick());
+    }
+
+    void aSingleTapDoesNotRightClick()
+    {
+        makeRightClicker();
+        tap(1);
+        settle(1);
+        QCOMPARE(rightClicks(), 0);
+        QVERIFY(!s->needsTick());   // stops waiting for a second tap
+    }
+
+    void tapsTooFarApartDoNotRightClick()
+    {
+        makeRightClicker();
+        tap(1);
+        settle(0.6);
+        tap(2);
+        QCOMPARE(rightClicks(), 0);
+    }
+
+    void aLongPressIsNotATap()
+    {
+        makeRightClicker();
+        tap(1, 300, 0.6);
+        settle(0.1);
+        tap(2, 300, 0.6);
+        QCOMPARE(rightClicks(), 0);
+    }
+
+    void aSlideThenATapDoesNotRightClick()
+    {
+        makeRightClicker();
+        slide(3);
+        up(0);
+        settle(0.1);
+        tap(2);
+        QCOMPARE(rightClicks(), 0);
+    }
+
+    void threeTapsRightClickOnce()
+    {
+        makeRightClicker();
+        tap(1);
+        settle(0.1);
+        tap(2);
+        settle(0.1);
+        tap(3);
+        QCOMPARE(rightClicks(), 1);
+    }
+
+    void doubleTapDoesNothingWhenOff()
+    {
+        tap(1);
+        settle(0.1);
+        tap(2);
+        QCOMPARE(rightClicks(), 0);
+    }
+
     void touchingTheStripAgainStopsTheGlide()
     {
         slide(10);
@@ -769,6 +863,7 @@ private slots:
         c.smooth = false;
         c.smoothSeconds = 0.3;
         c.touchpadStyle = true;
+        c.doubleTapRightClick = false;
         QVERIFY(c.save(path));
         QCOMPARE(Config::load(path), c);
     }
@@ -791,6 +886,7 @@ private slots:
         QVERIFY(Config::load(dir.filePath("missing.conf")).inertia);   // on unless turned off
         QVERIFY(Config::load(dir.filePath("missing.conf")).smooth);    // on unless turned off
         QVERIFY(!Config::load(dir.filePath("missing.conf")).touchpadStyle);
+        QVERIFY(Config::load(dir.filePath("missing.conf")).doubleTapRightClick);   // on unless turned off
         writeFile(dir.filePath("wild4.conf"), "[General]\nsmooth_seconds=9\n");
         QCOMPARE(Config::load(dir.filePath("wild4.conf")).smoothSeconds, Config::kMaxSmoothSeconds);
     }

@@ -36,6 +36,10 @@ struct ScrollOptions {
     // touchpad instead of sending wheel events, so apps scroll pixel-precisely
     // and coast on their own. Needs setSlotCount(); falls back to the wheel otherwise.
     bool touchpadStyle = false;
+    // Two quick taps in the strip, without sliding, right-click at the cursor.
+    // Sent as BTN_RIGHT on `scrollOut`. Off here so the routing tests stay
+    // exact; the user setting (Config::doubleTapRightClick) is on by default.
+    bool doubleTapRightClick = false;
 };
 
 // Routes touchpad events. Every touch is re-emitted through `touchOut`, except
@@ -84,6 +88,9 @@ private:
         bool hasX = false, hasY = false;
         int x = 0, y = 0;
         int anchorX = 0;   // where a captured touch landed; cruise speed grows with distance from it
+        int anchorY = 0;
+        double downAt = 0;    // tick-clock time the touch was captured
+        bool moved = false;   // has strayed far enough from where it landed not to be a tap
         std::map<int, int> extras;   // pressure, contact size and so on, copied onto synthetic fingers
     };
 
@@ -104,6 +111,9 @@ private:
     void moveSynth(double mm);
     void endSynth();
     const Slot *capturedSlot() const;
+    bool isTap(const Slot &s) const;
+    void onStripLift(const Slot &s, bool tap);
+    void rightClick();
 
     EventSink &m_touch;
     EventSink &m_scroll;
@@ -137,6 +147,13 @@ private:
     double m_synthY = 0;
     double m_synthCarry = 0;      // movement held over while the fingers re-land, in mm
     int m_synthId = 0x7000;
+
+    // Double tap to right-click. m_now is the tick clock, which runs while a
+    // strip finger is down and while a first tap waits for its second.
+    bool m_rightClick = false;
+    double m_now = 0;
+    bool m_tapWaiting = false;    // a first tap lifted and a second may follow
+    double m_tapAt = 0;           // when that first tap lifted
 
     std::map<int, Slot> m_slots;
     int m_cur = 0;

@@ -57,6 +57,7 @@ void Backend::setGlideSeconds(double v) { Config c = m_config; c.glideSeconds = 
 void Backend::setSmooth(bool v) { Config c = m_config; c.smooth = v; change(c); }
 void Backend::setSmoothSeconds(double v) { Config c = m_config; c.smoothSeconds = v; change(c); }
 void Backend::setTouchpadStyle(bool v) { Config c = m_config; c.touchpadStyle = v; change(c); }
+void Backend::setDoubleTapRightClick(bool v) { Config c = m_config; c.doubleTapRightClick = v; change(c); }
 
 void Backend::resetDefaults()
 {

@@ -18,6 +18,7 @@ struct Config {
     bool smooth = true;         // spread scrolling out over a moment instead of sending it at once
     double smoothSeconds = 0.12;
     bool touchpadStyle = false; // Linux: scroll as a two-finger swipe on the virtual touchpad
+    bool doubleTapRightClick = true;   // two quick taps in the strip right-click
 
     static constexpr double kMinStripMm = 4, kMaxStripMm = 30;
     static constexpr double kMinMmPerNotch = 2, kMaxMmPerNotch = 12;

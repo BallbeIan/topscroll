@@ -134,6 +134,7 @@ bool UInputDevice::createWheel(const std::string &name)
     // A pointer device needs a button, or some stacks refuse to treat it as a mouse.
     ioctl(m_fd, UI_SET_EVBIT, EV_KEY);
     ioctl(m_fd, UI_SET_KEYBIT, BTN_LEFT);
+    ioctl(m_fd, UI_SET_KEYBIT, BTN_RIGHT);   // the double-tap right-click
     input_id id{};
     id.bustype = BUS_VIRTUAL;
     return finish(name, id);

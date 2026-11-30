@@ -43,7 +43,7 @@ const char *kStartHint = "topscroll: the service isn't running; start it with "
                          "`systemctl --user enable --now topscroll`\n";
 #endif
 
-const char *kVersion = "3.0.0";
+const char *kVersion = "3.1.0";
 
 int usage(FILE *out, int code)
 {

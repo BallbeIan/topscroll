@@ -43,6 +43,7 @@ Config Config::load(const QString &path)
         c.smooth = s.value("smooth", c.smooth).toBool();
         c.smoothSeconds = s.value("smooth_seconds", c.smoothSeconds).toDouble();
         c.touchpadStyle = s.value("touchpad_style", c.touchpadStyle).toBool();
+        c.doubleTapRightClick = s.value("double_tap_right_click", c.doubleTapRightClick).toBool();
     }
     c.clamp();
     return c;
@@ -67,10 +68,11 @@ bool Config::save(const QString &path) const
                              .arg(cruiseMax, 0, 'f', 0)
                              .arg(inertia ? "true" : "false")
                              .arg(glideSeconds, 0, 'f', 1);
-    const QString more = QStringLiteral("smooth=%1\nsmooth_seconds=%2\ntouchpad_style=%3\n")
+    const QString more = QStringLiteral("smooth=%1\nsmooth_seconds=%2\ntouchpad_style=%3\ndouble_tap_right_click=%4\n")
                              .arg(smooth ? "true" : "false")
                              .arg(smoothSeconds, 0, 'f', 2)
-                             .arg(touchpadStyle ? "true" : "false");
+                             .arg(touchpadStyle ? "true" : "false")
+                             .arg(doubleTapRightClick ? "true" : "false");
     f.write((text + more).toUtf8());
     return f.commit();
 }

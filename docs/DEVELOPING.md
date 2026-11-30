@@ -56,6 +56,7 @@ Settings live in `~/.config/topscroll/topscroll.conf` (INI). The window writes i
 | `smooth` | `true` | | Spread scrolling over a moment instead of sending it at once |
 | `smooth_seconds` | `0.12` | 0.04 to 0.4 | Smooth scrolling: roughly how long each movement is eased out over |
 | `touchpad_style` | `false` | | Linux: scroll as a two-finger swipe on the virtual touchpad instead of wheel events |
+| `double_tap_right_click` | `true` | | Two quick taps in the strip (each under 0.3 s, moving under 2 mm, at most 0.35 s apart) right-click |
 | `cruise` | `false` | | Hold to keep scrolling |
 | `dead_mm` | `1.5` | 0.5 to 8 | Cruise: movement ignored around where the finger landed |
 | `cruise_start` | `2.0` | 0.5 to 10 | Cruise: notches per second at the start |

@@ -25,6 +25,7 @@ class Backend : public QObject {
     Q_PROPERTY(bool smooth READ smooth WRITE setSmooth NOTIFY configChanged)
     Q_PROPERTY(double smoothSeconds READ smoothSeconds WRITE setSmoothSeconds NOTIFY configChanged)
     Q_PROPERTY(bool touchpadStyle READ touchpadStyle WRITE setTouchpadStyle NOTIFY configChanged)
+    Q_PROPERTY(bool doubleTapRightClick READ doubleTapRightClick WRITE setDoubleTapRightClick NOTIFY configChanged)
 
     // active, disabled, searching, denied, uinput, busy, or stopped (no daemon process)
     Q_PROPERTY(QString state READ state NOTIFY statusChanged)
@@ -52,6 +53,7 @@ public:
     bool smooth() const { return m_config.smooth; }
     double smoothSeconds() const { return m_config.smoothSeconds; }
     bool touchpadStyle() const { return m_config.touchpadStyle; }
+    bool doubleTapRightClick() const { return m_config.doubleTapRightClick; }
     void setEnabled(bool v);
     void setStripMm(double v);
     void setMmPerNotch(double v);
@@ -65,6 +67,7 @@ public:
     void setSmooth(bool v);
     void setSmoothSeconds(double v);
     void setTouchpadStyle(bool v);
+    void setDoubleTapRightClick(bool v);
 
     QString state() const { return m_state; }
     QString device() const { return m_status.device; }

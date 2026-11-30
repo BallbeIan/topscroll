@@ -503,6 +503,13 @@ ApplicationWindow {
                 }
                 Divider {}
                 SwitchRow {
+                    label: qsTr("Double tap to right-click")
+                    hint: qsTr("Tap the scroll area twice quickly, without sliding, to right-click.")
+                    on: backend.doubleTapRightClick
+                    onToggled: v => backend.doubleTapRightClick = v
+                }
+                Divider {}
+                SwitchRow {
                     label: qsTr("Flip direction")
                     hint: qsTr("Slide right to scroll down instead of up.")
                     on: backend.invert

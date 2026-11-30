@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
 namespace {
 constexpr int kToolButtons[] = {BTN_TOOL_FINGER, BTN_TOOL_DOUBLETAP, BTN_TOOL_TRIPLETAP,
@@ -23,6 +24,13 @@ constexpr double kCruiseGain = 2.0;
 // slows below kMinGlide (hires units per second, a quarter of a notch).
 constexpr double kVelocitySmoothing = 0.05;
 constexpr double kMinGlide = 30.0;
+
+// Taps: a strip touch that lifts within kTapSeconds without straying more than
+// kTapSlopMm from where it landed. A tap never glides. Two taps, the second
+// landing within kDoubleTapGap seconds of the first lifting, right-click.
+constexpr double kTapSeconds = 0.3;
+constexpr double kTapSlopMm = 2.0;
+constexpr double kDoubleTapGap = 0.35;
 }
 
 Scroller::Scroller(EventSink &touchOut, EventSink &scrollOut, AxisInfo x, AxisInfo y,
@@ -60,6 +68,9 @@ void Scroller::setOptions(const ScrollOptions &o)
     if (!m_smooth)
         flushBacklog();
     m_touchpadStyle = o.touchpadStyle;
+    m_rightClick = o.doubleTapRightClick;
+    if (!m_rightClick)
+        m_tapWaiting = false;
     if (m_synth && !synthAllowed()) {
         endSynth();
         updateButtons();
@@ -129,11 +140,15 @@ void Scroller::onAbs(int code, int value)
             auto it = m_slots.find(m_cur);
             if (it == m_slots.end())
                 return;
-            // Touchpad-style scrolling leaves coasting to the app, which sees the fingers lift.
-            if (it->second.state == State::Captured && !m_synthUsed)
+            // Touchpad-style scrolling leaves coasting to the app, which sees the
+            // fingers lift. A tap doesn't coast: its jitter isn't a fling.
+            const bool tap = it->second.state == State::Captured && isTap(it->second);
+            if (it->second.state == State::Captured && !m_synthUsed && !tap)
                 beginGlide();
             Slot s = std::move(it->second);
             m_slots.erase(it);
+            if (s.state == State::Captured)
+                onStripLift(s, tap);
             if (s.state == State::Pending)
                 flush(m_cur, s);   // a quick tap that never left pending still reaches the desktop
             if (s.state != State::Captured)
@@ -170,9 +185,13 @@ void Scroller::onAbs(int code, int value)
             m_dx += value - s.x;
         s.x = value;
         s.hasX = true;
+        if (s.state == State::Captured && std::abs(s.x - s.anchorX) > kTapSlopMm * m_xPerMm)
+            s.moved = true;
     } else if (code == ABS_MT_POSITION_Y) {
         s.y = value;
         s.hasY = true;
+        if (s.state == State::Captured && std::abs(s.y - s.anchorY) > kTapSlopMm * m_yPerMm)
+            s.moved = true;
     } else {
         // Pressure, contact size and the like: synthetic fingers copy them, so the
         // compositor's touch detection treats them like the real finger.
@@ -207,6 +226,9 @@ void Scroller::endFrame()
             s.state = State::Captured;
             m_vel = 0;
             s.anchorX = s.x;
+            s.anchorY = s.y;
+            s.downAt = m_now;
+            s.moved = false;
             s.buffer.clear();
         } else {
             flush(slot, s);
@@ -386,7 +408,39 @@ bool Scroller::hasCaptured() const
 
 bool Scroller::needsTick() const
 {
-    return cruising() || m_glide != 0 || m_backlog != 0 || (m_inertia && !m_cruise && hasCaptured());
+    // A strip finger needs the clock even when resting: it measures its speed
+    // for the glide and its time down for taps.
+    return cruising() || m_glide != 0 || m_backlog != 0 || hasCaptured() || m_tapWaiting;
+}
+
+bool Scroller::isTap(const Slot &s) const
+{
+    return !s.moved && m_now - s.downAt <= kTapSeconds;
+}
+
+void Scroller::onStripLift(const Slot &s, bool tap)
+{
+    if (!m_rightClick)
+        return;
+    if (!tap || hasCaptured()) {
+        m_tapWaiting = false;   // a slide, or two fingers in the strip: not a double tap
+        return;
+    }
+    if (m_tapWaiting && s.downAt - m_tapAt <= kDoubleTapGap) {
+        m_tapWaiting = false;
+        rightClick();
+        return;
+    }
+    m_tapWaiting = true;
+    m_tapAt = m_now;
+}
+
+void Scroller::rightClick()
+{
+    m_scroll.write(EV_KEY, BTN_RIGHT, 1);
+    m_scroll.syn();
+    m_scroll.write(EV_KEY, BTN_RIGHT, 0);
+    m_scroll.syn();
 }
 
 void Scroller::beginGlide()
@@ -412,6 +466,10 @@ void Scroller::tick(double seconds)
 {
     if (seconds <= 0)
         return;
+
+    m_now += seconds;
+    if (m_tapWaiting && m_now - m_tapAt > kDoubleTapGap)
+        m_tapWaiting = false;   // too slow for a double tap
 
     if (m_glide != 0) {
         output(m_glide * seconds);
@@ -472,6 +530,7 @@ void Scroller::reset()
     m_synthUsed = m_synthBlocked = m_synthReland = false;
     m_synthCarry = 0;
     m_backlog = 0;
+    m_tapWaiting = false;
     m_slots.clear();
     m_glide = m_vel = 0;
     m_forwarded = 0;

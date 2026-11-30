@@ -29,6 +29,7 @@ That's it. No second finger, no keyboard shortcut. Moving the cursor, tapping, c
 
 - **Smooth scrolling.** New in 2.0: pages glide along instead of moving in little jumps. On Linux you can go further with **touchpad-style scrolling**, where apps scroll pixel by pixel exactly as if you'd used two fingers.
 - **Smooth stop.** Lift your finger mid-slide and the scrolling coasts on and eases out, like flicking a wheel.
+- **Double tap to right-click.** Tap the top strip twice quickly to right-click, so you never need a second finger for that either.
 - **Hold to keep scrolling.** Optional. Keep your finger down and it keeps going, faster the further you slide. Small accidental movements are ignored.
 - **Make it yours.** Change the speed, the size of the strip and the direction, and watch the preview react. Every change applies instantly.
 - **Always on.** It runs quietly in the background and comes back every time you log in. Closing the window doesn't stop it.
@@ -94,6 +95,7 @@ Everything is in the window. The sliders and switches do what they say:
 | **Smooth scrolling** | Spread each movement out over a moment so pages glide instead of jumping. On by default. |
 | **Touchpad-style scrolling** (Linux) | Apps scroll as if you used two fingers on the touchpad: pixel-precise, with their own coasting. Off by default. If it goes the wrong way, turn on **Flip direction**. |
 | **Hold to keep scrolling** | Keep your finger down and it keeps scrolling. The further you slide from where you started, the faster it goes. |
+| **Double tap to right-click** | Tap the strip twice quickly, without sliding, to right-click where the cursor is. On by default. |
 | **Flip direction** | Slide right to scroll down instead of up. |
 | **Fine-tune** | Opens the finer controls: how smooth scrolling is, how long the smooth stop lasts, how much movement is ignored, and the start and top speed for holding to keep scrolling. **Reset to defaults** is in here too. |
 
