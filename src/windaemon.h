@@ -1,19 +1,17 @@
 #pragma once
 
-#include <QElapsedTimer>
 #include <QFileSystemWatcher>
 #include <QObject>
+#include <QString>
 #include <QTimer>
 
-#include <map>
 #include <memory>
-#include <vector>
 
 #include "config.h"
-#include "eventsink.h"
-#include "scroller.h"
 #include "status.h"
-#include "wintouchpad.h"
+
+class InputEngine;
+struct EngineStatus;
 
 // The Windows half of topscroll's background service. Windows has no way to
 // grab a touchpad and republish it from user space, so the approach differs
@@ -27,6 +25,13 @@
 //    cursor movement and clicks it produces, so only the scroll happens.
 //  * Wheel events are injected with SendInput, in the same 1/120-notch units
 //    the Scroller already uses.
+//
+// Threads. Every mouse event on the whole system waits for a low-level hook to
+// return, so the hook must never sit behind other work. It runs on its own
+// thread, does nothing else, and decides from a few atomics. The touchpad, the
+// Scroller, the output clock and SendInput live on a second, input thread with a
+// high-resolution waitable timer, so scrolling is evenly paced and never stalls
+// behind Qt. The Qt main thread only watches the config file and writes status.
 class Daemon : public QObject {
     Q_OBJECT
 public:
@@ -35,44 +40,16 @@ public:
 
     void start();
 
-    // Called from the window procedure and the mouse hook.
-    void onRawInput(void *hRawInput);
-    void onDeviceChange();
-    bool shouldSwallowMouse(unsigned message) const;
-
 private:
     void applyConfig();
     void armWatcher();
-    void scan();
-    void release();
-    void onTick();
-    void updateTick();
-    void handleFrame(const std::vector<TouchContact> &contacts);
-    void publish(const QString &state);
-    ScrollOptions options() const;
+    void publish(const EngineStatus &status);
 
     QString m_configPath;
     QString m_statusPath;
-    Config m_config;
     Status m_status;
 
     QFileSystemWatcher m_watcher;
     QTimer m_reload;
-    QTimer m_retry;
-    QTimer m_tick;
-    QElapsedTimer m_clock;
-    QElapsedTimer m_sinceCapture;   // time since the last captured finger lifted
-
-    void *m_hwnd = nullptr;          // hidden window that receives WM_INPUT
-    void *m_hook = nullptr;          // WH_MOUSE_LL
-    std::unique_ptr<TouchpadParser> m_pad;
-    std::unique_ptr<EventSink> m_touchOut;
-    std::unique_ptr<EventSink> m_wheelOut;
-    std::unique_ptr<Scroller> m_scroller;
-
-    // Windows contact ids mapped to the evdev slots the Scroller sees.
-    struct Track { int slot; int x; int y; };
-    std::map<int, Track> m_tracks;
-    int m_nextTrackingId = 1;
-    bool m_wasCaptured = false;
+    std::unique_ptr<InputEngine> m_engine;
 };

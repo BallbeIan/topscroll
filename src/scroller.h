@@ -65,6 +65,12 @@ public:
     double cruiseRate() const;
     // True while a finger that started in the strip is down (and so is scrolling).
     bool hasCaptured() const;
+    // True while scrolling carries on with no finger in the strip: a glide, or
+    // smoothed movement still draining.
+    bool coasting() const { return !hasCaptured() && (m_glide != 0 || m_backlog != 0); }
+    // Stops a glide and drops anything still waiting to be smoothed out, as
+    // when the user takes hold of the mouse. Does nothing while a strip finger is down.
+    void stopCoasting();
 
     // Physical size of an axis in mm, or 0 when the device doesn't report it.
     static double extentMm(const AxisInfo &axis);

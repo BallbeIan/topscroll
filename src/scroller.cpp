@@ -400,6 +400,14 @@ void Scroller::beginGlide()
     m_vel = 0;
 }
 
+void Scroller::stopCoasting()
+{
+    if (hasCaptured())
+        return;
+    m_glide = 0;
+    m_backlog = 0;
+}
+
 void Scroller::tick(double seconds)
 {
     if (seconds <= 0)

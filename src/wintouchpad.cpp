@@ -154,6 +154,7 @@ std::unique_ptr<TouchpadParser> TouchpadParser::open(void *device)
         }
     }
     p->m_maxUsages = HidP_MaxUsageListLength(HidP_Input, kPageDigitizer, pp);
+    p->m_usages.resize(std::max<ULONG>(p->m_maxUsages, 8));
 
     p->m_name = productName(device);
     if (p->m_name.isEmpty())
@@ -171,14 +172,13 @@ bool TouchpadParser::readContact(unsigned short link, int index, char *report, u
         || HidP_GetUsageValue(HidP_Input, kPageDesktop, link, kUsageY, &y, pp, report, size) != HIDP_STATUS_SUCCESS)
         return false;
 
-    std::vector<USAGE> usages(std::max<ULONG>(m_maxUsages, 8));
-    ULONG count = ULONG(usages.size());
+    ULONG count = ULONG(m_usages.size());
     bool tip = false;
     bool confident = !m_hasConfidence;
-    if (HidP_GetUsages(HidP_Input, kPageDigitizer, link, usages.data(), &count, pp, report, size) == HIDP_STATUS_SUCCESS) {
+    if (HidP_GetUsages(HidP_Input, kPageDigitizer, link, m_usages.data(), &count, pp, report, size) == HIDP_STATUS_SUCCESS) {
         for (ULONG i = 0; i < count; ++i) {
-            tip |= usages[i] == kUsageTip;
-            confident |= usages[i] == kUsageConfidence;
+            tip |= m_usages[i] == kUsageTip;
+            confident |= m_usages[i] == kUsageConfidence;
         }
     }
 
@@ -235,7 +235,7 @@ bool TouchpadParser::feed(const unsigned char *data, unsigned long size, std::ve
     m_remaining -= n;
     if (m_remaining > 0)
         return false;
-    frame = std::move(m_pending);
+    frame.swap(m_pending);   // both keep their capacity, so steady-state frames don't allocate
     m_pending.clear();
     return true;
 }

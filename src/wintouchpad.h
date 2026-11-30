@@ -50,6 +50,7 @@ private:
     unsigned short m_countLink = 0;
     bool m_hasConfidence = false;
     unsigned long m_maxUsages = 0;
+    mutable std::vector<unsigned short> m_usages;   // reused for every contact, no per-report allocation
 
     std::vector<TouchContact> m_pending;
     int m_remaining = 0;

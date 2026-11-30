@@ -477,6 +477,28 @@ private slots:
         QVERIFY(glideDistance(2.0) > glideDistance(0.5) * 2);
     }
 
+    void stopCoastingEndsAGlide()
+    {
+        slide(10);
+        up(0);
+        settle(0.05);
+        QVERIFY(s->coasting());
+        s->stopCoasting();
+        QVERIFY(!s->coasting());
+        wheel.events.clear();
+        settle(2);
+        QCOMPARE(wheel.events.size(), size_t(0));
+        QVERIFY(!s->needsTick());
+    }
+
+    void stopCoastingLeavesAStripFingerAlone()
+    {
+        slide(10);
+        QVERIFY(!s->coasting());
+        s->stopCoasting();
+        QVERIFY(s->hasCaptured());
+    }
+
     void touchingTheStripAgainStopsTheGlide()
     {
         slide(10);
